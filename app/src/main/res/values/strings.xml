@@ -1,12 +1,23 @@
 <resources>
     <string name="app_name">CatWithUmbrella</string>
+    <string name="app_icon_description">Cat under an umbrella app icon</string>
     <string name="do_i_need_umbrella">Do I need umbrella</string>
+    <string name="loading_location">Loading your location…</string>
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_weekend">Weekend</string>
+    <string name="day_today_lowercase">today</string>
+    <string name="day_tomorrow_lowercase">tomorrow</string>
+    <string name="day_weekend_lowercase">weekend</string>
     <string name="answer_yes">YES</string>
     <string name="answer_no">NO</string>
     <string name="answer_not_sure">NOT SURE</string>
+    <string name="forecast_unavailable">FORECAST UNAVAILABLE</string>
+    <string name="condition_clear_sky">CLEAR SKY</string>
+    <string name="condition_overcast">OVERCAST</string>
+    <string name="condition_rain_expected">RAIN EXPECTED</string>
+    <string name="condition_snow_expected">SNOW EXPECTED</string>
+    <string name="condition_gusts">GUSTS</string>
     <string name="rain_channel">Rain</string>
     <string name="rain_title">Bring an umbrella</string>
     <string name="rain_text">Rain is expected tomorrow.</string>

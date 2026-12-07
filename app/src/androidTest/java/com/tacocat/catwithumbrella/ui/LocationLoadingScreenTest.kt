@@ -1,0 +1,41 @@
+package com.tacocat.catwithumbrella.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class LocationLoadingScreenTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun showsLocationLoadingMessage() {
+        composeTestRule.setContent {
+            CatTheme {
+                LocationLoadingScreen()
+            }
+        }
+
+        composeTestRule.onNodeWithText("Loading your location…").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsAppIcon() {
+        composeTestRule.setContent {
+            CatTheme {
+                LocationLoadingScreen()
+            }
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Cat under an umbrella app icon")
+            .assertIsDisplayed()
+    }
+}
