@@ -43,7 +43,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                WeatherScreen(state)
+                WeatherScreen(
+                    state = state,
+                    onDaySelected = viewModel::selectDay,
+                )
             }
         }
     }

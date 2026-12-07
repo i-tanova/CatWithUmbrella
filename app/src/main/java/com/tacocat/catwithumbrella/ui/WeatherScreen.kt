@@ -1,100 +1,176 @@
 package com.tacocat.catwithumbrella.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tacocat.catwithumbrella.Day
+import com.tacocat.catwithumbrella.DayForecastUiState
 import com.tacocat.catwithumbrella.R
-import com.tacocat.catwithumbrella.WeatherRepository
+import com.tacocat.catwithumbrella.WeatherCondition
 import com.tacocat.catwithumbrella.WeatherUiState
-import com.tacocat.catwithumbrella.networking.Weather
-import com.tacocat.catwithumbrella.networking.WeatherInfo
-import kotlinx.coroutines.delay
+
+private val ScreenBackground = Color(0xFF0E0E0E)
+private val SelectedRowBackground = Color(0xFF1C1B1B)
+private val DividerColor = Color(0xFF444748)
+private val MainTextColor = Color(0xFFE5E2E1)
+private val SecondaryTextColor = Color(0xFFC4C7C7)
 
 @Composable
-fun WeatherScreen(state: WeatherUiState) {
-    var day by remember { mutableStateOf(Day.Today) }
-    var restart by remember { mutableIntStateOf(0) }
-    val forecast = state.forecast
-
-    // Cycle Today -> Tomorrow (3s) -> Weekend (7s); tapping restarts the cycle.
-    LaunchedEffect(forecast, restart) {
-        day = Day.Today
-        if (forecast != null) {
-            delay(3000)
-            day = Day.Tomorrow
-            delay(4000)
-            day = Day.Weekend
-        }
+fun WeatherScreen(
+    state: WeatherUiState,
+    onDaySelected: (Day) -> Unit,
+) {
+    if (!state.hasLocation) {
+        LocationLoadingScreen()
+        return
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable { restart++ },
-        color = MaterialTheme.colorScheme.background,
-    ) {
+    val selectedForecast = state.dayForecasts?.get(state.selectedDay)
+    val isRaining = selectedForecast?.rainExpected
+    val selectedCondition = selectedForecast?.condition
+
+    Surface(modifier = Modifier.fillMaxSize(), color = ScreenBackground) {
         Column(
-            modifier = Modifier.safeDrawingPadding(),
-            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.do_i_need_umbrella), color = TextGrey, fontSize = 24.sp)
+            Spacer(modifier = Modifier.height(56.dp))
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = RoundedCornerShape(6.dp),
+                color = Color.Black,
+                border = BorderStroke(1.dp, DividerColor),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.umbrella_app_icon),
+                    contentDescription = stringResource(R.string.app_icon_description),
+                    modifier = Modifier.padding(8.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(R.string.do_i_need_umbrella),
+                color = SecondaryTextColor,
+                fontSize = 24.sp,
+                textAlign = TextAlign.Center,
+            )
 
-            AnimatedVisibility(visible = forecast != null) {
-                AnimatedContent(targetState = day, label = "day") { shownDay ->
-                    val answer = forecast?.let { WeatherRepository.willRain(it, shownDay) }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            stringResource(
-                                when (shownDay) {
-                                    Day.Today -> R.string.day_today
-                                    Day.Tomorrow -> R.string.day_tomorrow
-                                    Day.Weekend -> R.string.day_weekend
-                                }
-                            ),
-                            color = TextGrey,
-                            fontSize = 32.sp,
-                        )
-                        Text(
-                            stringResource(
-                                when (answer) {
-                                    true -> R.string.answer_yes
-                                    false -> R.string.answer_no
-                                    null -> R.string.answer_not_sure
-                                }
-                            ),
-                            color = TextGrey,
-                            fontSize = 60.sp,
-                        )
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = stringResource(state.selectedDay.label),
+                color = SecondaryTextColor,
+                fontSize = 24.sp,
+            )
+            Text(
+                text = stringResource(
+                    when (isRaining) {
+                        true -> R.string.answer_yes
+                        false -> R.string.answer_no
+                        null -> R.string.answer_not_sure
                     }
+                ),
+                color = MainTextColor,
+                fontSize = 60.sp,
+                lineHeight = 68.sp,
+            )
+            Text(
+                text = stringResource(
+                    when {
+                        isRaining == true -> R.string.condition_rain_expected
+                        state.dayForecasts == null -> R.string.forecast_unavailable
+                        selectedCondition == null -> R.string.forecast_unavailable
+                        else -> selectedCondition.label
+                    }
+                ),
+                color = SecondaryTextColor,
+                fontSize = 14.sp,
+            )
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(color = DividerColor)
+                Day.entries.forEach { day ->
+                    DayForecastRow(
+                        day = day,
+                        forecast = state.dayForecasts?.get(day),
+                        selected = state.selectedDay == day,
+                        onClick = { onDaySelected(day) },
+                    )
+                    HorizontalDivider(color = DividerColor)
                 }
             }
 
-            AnimatedVisibility(visible = state.locationName != null) {
-                Text(state.locationName.orEmpty(), color = TextGrey, textAlign = TextAlign.Center)
-            }
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = state.locationName.orEmpty(),
+                color = SecondaryTextColor,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 24.dp),
+            )
         }
+    }
+}
+
+@Composable
+private fun DayForecastRow(
+    day: Day,
+    forecast: DayForecastUiState?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val condition = forecast?.condition ?: WeatherCondition.Cloudy
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(78.dp)
+            .background(if (selected) SelectedRowBackground else ScreenBackground)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(day.rowLabel),
+            color = SecondaryTextColor,
+            fontSize = 18.sp,
+        )
+        WeatherConditionIcon(condition = condition)
     }
 }
 
@@ -104,9 +180,39 @@ private fun WeatherScreenPreview() {
     CatTheme {
         WeatherScreen(
             WeatherUiState(
-                locationName = "Sofia, Bulgaria",
-                forecast = listOf(WeatherInfo(dt = System.currentTimeMillis() / 1000, weather = listOf(Weather(main = "Rain")))),
-            )
+                hasLocation = true,
+                locationName = "CA 94043, USA",
+                selectedDay = Day.Weekend,
+                dayForecasts = mapOf(
+                    Day.Today to DayForecastUiState(false, WeatherCondition.Sunny),
+                    Day.Tomorrow to DayForecastUiState(false, WeatherCondition.Cloudy),
+                    Day.Weekend to DayForecastUiState(true, WeatherCondition.Rain),
+                ),
+            ),
+            onDaySelected = {},
         )
     }
 }
+
+private val Day.label: Int
+    get() = when (this) {
+        Day.Today -> R.string.day_today
+        Day.Tomorrow -> R.string.day_tomorrow
+        Day.Weekend -> R.string.day_weekend
+    }
+
+private val Day.rowLabel: Int
+    get() = when (this) {
+        Day.Today -> R.string.day_today_lowercase
+        Day.Tomorrow -> R.string.day_tomorrow_lowercase
+        Day.Weekend -> R.string.day_weekend_lowercase
+    }
+
+private val WeatherCondition.label: Int
+    get() = when (this) {
+        WeatherCondition.Sunny -> R.string.condition_clear_sky
+        WeatherCondition.Cloudy -> R.string.condition_overcast
+        WeatherCondition.Rain -> R.string.condition_rain_expected
+        WeatherCondition.Snow -> R.string.condition_snow_expected
+        WeatherCondition.StrongWind -> R.string.condition_gusts
+    }
