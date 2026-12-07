@@ -181,7 +181,7 @@ private fun WeatherScreenPreview() {
         WeatherScreen(
             WeatherUiState(
                 hasLocation = true,
-                locationName = "CA 94043, USA",
+                locationName = "San Francisco",
                 selectedDay = Day.Weekend,
                 dayForecasts = mapOf(
                     Day.Today to DayForecastUiState(false, WeatherCondition.Sunny),

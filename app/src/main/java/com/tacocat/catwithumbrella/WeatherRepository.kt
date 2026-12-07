@@ -1,8 +1,19 @@
 package com.tacocat.catwithumbrella
 
+import android.content.Context
+import android.location.Address
+import android.location.Geocoder
+import android.os.Build
 import com.tacocat.catwithumbrella.networking.ApiClient
 import com.tacocat.catwithumbrella.networking.WeatherInfo
 import java.util.Calendar
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import kotlin.coroutines.resume
 
 enum class Day { Today, Tomorrow, Weekend }
 
@@ -20,6 +31,41 @@ object WeatherRepository {
 
     suspend fun forecast(lat: Double, lng: Double): List<WeatherInfo> =
         ApiClient.weatherApi.getWeather("metric", lat, lng, Constants.API_KEY).list.orEmpty()
+
+    suspend fun cityName(context: Context, lat: Double, lng: Double): String? {
+        return try {
+            val geocoder = Geocoder(context, Locale.getDefault())
+            if (!Geocoder.isPresent()) return null
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine { continuation ->
+                    geocoder.getFromLocation(lat, lng, 1, object : Geocoder.GeocodeListener {
+                        override fun onGeocode(addresses: MutableList<Address>) {
+                            continuation.resume(addresses.firstOrNull()?.cityName())
+                        }
+
+                        override fun onError(errorMessage: String?) {
+                            Timber.w("Geocoding failed: %s", errorMessage)
+                            continuation.resume(null)
+                        }
+                    })
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                withContext(Dispatchers.IO) {
+                    geocoder.getFromLocation(lat, lng, 1)?.firstOrNull()?.cityName()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Geocoding failed")
+            null
+        }
+    }
+
+    private fun Address.cityName(): String? =
+        locality ?: subAdminArea ?: adminArea
 
     private fun Long.toCalendar() = Calendar.getInstance().also { it.timeInMillis = this * 1000 }
 

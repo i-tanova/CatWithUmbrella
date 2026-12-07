@@ -2,8 +2,6 @@ package com.tacocat.catwithumbrella
 
 import android.annotation.SuppressLint
 import android.app.Application
-import android.location.Geocoder
-import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.CurrentLocationRequest
@@ -16,9 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.util.Locale
 
 data class WeatherUiState(
     val hasLocation: Boolean = false,
@@ -60,7 +56,13 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 Timber.d("Location: %s,%s", location.latitude, location.longitude)
                 _state.value = _state.value.copy(hasLocation = true)
-                _state.value = _state.value.copy(locationName = locationName(location))
+                _state.value = _state.value.copy(
+                    locationName = WeatherRepository.cityName(
+                        getApplication(),
+                        location.latitude,
+                        location.longitude,
+                    )
+                )
                 val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
                 Timber.d("Forecast loaded: %d entries", forecast.size)
                 val dayForecasts = Day.entries.associateWith { day ->
@@ -76,18 +78,6 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 loading = false
             }
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private suspend fun locationName(location: Location): String? = withContext(Dispatchers.IO) {
-        try {
-            val address = Geocoder(getApplication(), Locale.getDefault())
-                .getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
-            address?.getAddressLine(0)?.split(",")?.takeLast(2)?.joinToString(",")?.trim()
-        } catch (e: Exception) {
-            Timber.e(e, "Geocoding failed")
-            null
         }
     }
 }
