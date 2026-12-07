@@ -47,7 +47,7 @@ class WeatherScreenTest {
                     mutableStateOf(
                         WeatherUiState(
                             hasLocation = true,
-                            locationName = "CA 94043, USA",
+                            locationName = "San Francisco",
                             dayForecasts = mapOf(
                                 Day.Today to DayForecastUiState(true, WeatherCondition.Rain),
                                 Day.Tomorrow to DayForecastUiState(false, WeatherCondition.StrongWind),
@@ -66,6 +66,7 @@ class WeatherScreenTest {
         composeTestRule.onNodeWithText("today").assertIsDisplayed()
         composeTestRule.onNodeWithText("tomorrow").assertIsDisplayed()
         composeTestRule.onNodeWithText("weekend").assertIsDisplayed()
+        composeTestRule.onNodeWithText("San Francisco").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("RAIN EXPECTED").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("GUSTS").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("SNOW EXPECTED").assertIsDisplayed()
