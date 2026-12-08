@@ -31,6 +31,16 @@ The app requires location permission to get a forecast for the device's current 
 
 ## Configuration
 
-The OpenWeather API key is currently stored in `app/src/main/java/com/tacocat/catwithumbrella/Constants.kt`. Replace it with your own key if needed. Avoid committing private API keys to a public repository.
+The app reads the OpenWeather API key from Gradle properties and exposes it to the app as a BuildConfig field.
+
+Add a key to the ignored `local.properties` file in the repository root:
+
+```properties
+OPENWEATHER_API_KEY=your_openweather_api_key
+```
+
+You can also provide the property globally in `~/.gradle/gradle.properties` or for one build with `-POPENWEATHER_API_KEY=your_openweather_api_key`.
+
+Never commit API keys or other secrets. `local.properties` is ignored by Git, while global Gradle properties remain outside the repository.
 
 Dependency versions are maintained in `gradle/libs.versions.toml`.

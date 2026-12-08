@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val localProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+val openWeatherApiKey = localProperties.getProperty("OPENWEATHER_API_KEY")
+    ?: providers.gradleProperty("OPENWEATHER_API_KEY").orElse("").get()
 
 android {
     namespace = "com.tacocat.catwithumbrella"
@@ -14,6 +25,7 @@ android {
         versionCode = 2
         versionName = "2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "OPENWEATHER_API_KEY", "\"${openWeatherApiKey.replace("\"", "\\\"")}\"")
     }
 
     buildTypes {
