@@ -16,6 +16,7 @@ data class WeatherUiState(
     val locationName: String? = null,
     val selectedDay: Day = Day.Today,
     val dayForecasts: Map<Day, DayForecastUiState>? = null,
+    val isLoadingForecast: Boolean = false,
     val isLoadingSavedLocation: Boolean = false,
     val isRefreshingLocation: Boolean = false,
     val locationRefreshError: LocationRefreshError? = null,
@@ -64,35 +65,53 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshLocation() {
-        if (_state.value.isLoadingSavedLocation || _state.value.isRefreshingLocation) return
+        val currentState = _state.value
+        if (currentState.isLoadingSavedLocation) {
+            logRefresh("Skipped: saved location is still loading")
+            return
+        }
+        if (currentState.isRefreshingLocation) {
+            logRefresh("Skipped: refresh already in progress")
+            return
+        }
 
+        logRefresh("Started")
         viewModelScope.launch {
             _state.update { it.copy(isRefreshingLocation = true, locationRefreshError = null) }
             try {
                 val context = getApplication<Application>()
-                val location = LocationRepository.freshLocation(context)
-                if (location == null) {
+                logRefresh("Requesting fresh location")
+                val resolvedLocation = LocationRepository.currentLocation(context)
+                if (resolvedLocation == null) {
+                    logRefresh("No current or last-known location available")
                     _state.update { it.copy(locationRefreshError = LocationRefreshError.Unavailable) }
                     return@launch
                 }
 
+                val location = resolvedLocation.location
+                logRefresh(if (resolvedLocation.isFresh) "Fresh location received" else "Using last-known location")
                 LocationRepository.saveLastLocation(context, location)
+                logRefresh("Location saved; loading forecast")
                 _state.update {
                     it.copy(
                         hasLocation = true,
                         locationName = null,
                         dayForecasts = null,
+                        isLoadingForecast = true,
                         locationRefreshError = null,
                     )
                 }
                 loadForecast(location)
+                logRefresh("Forecast refresh completed")
             } catch (e: CancellationException) {
+                logRefresh("Cancelled")
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "Failed to refresh location and forecast")
+                logRefresh("Failed: ${e.javaClass.simpleName}")
                 _state.update { it.copy(locationRefreshError = LocationRefreshError.Unavailable) }
             } finally {
                 _state.update { it.copy(isRefreshingLocation = false) }
+                logRefresh("Finished")
             }
         }
     }
@@ -102,22 +121,30 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun loadForecast(location: SavedLocation) {
-        val context = getApplication<Application>()
-        val locationName = WeatherRepository.cityName(context, location.latitude, location.longitude)
-        val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
-        Timber.d("Forecast loaded: %d entries", forecast.size)
-        val dayForecasts = Day.entries.associateWith { day ->
-            DayForecastUiState(
-                rainExpected = forecast.takeIf { it.isNotEmpty() }
-                    ?.let { WeatherRepository.willRain(it, day) },
-                condition = WeatherRepository.condition(forecast, day),
-            )
+        _state.update { it.copy(isLoadingForecast = true) }
+        try {
+            val context = getApplication<Application>()
+            val locationName = WeatherRepository.cityName(context, location.latitude, location.longitude)
+            _state.update { it.copy(locationName = locationName) }
+
+            val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
+            Timber.d("Forecast loaded: %d entries", forecast.size)
+            val dayForecasts = Day.entries.associateWith { day ->
+                DayForecastUiState(
+                    rainExpected = forecast.takeIf { it.isNotEmpty() }
+                        ?.let { WeatherRepository.willRain(it, day) },
+                    condition = WeatherRepository.condition(forecast, day),
+                )
+            }
+            _state.update { it.copy(dayForecasts = dayForecasts) }
+        } finally {
+            _state.update { it.copy(isLoadingForecast = false) }
         }
-        _state.update {
-            it.copy(
-                locationName = locationName,
-                dayForecasts = dayForecasts,
-            )
+    }
+
+    private fun logRefresh(message: String) {
+        if (BuildConfig.DEBUG) {
+            Timber.tag("WeatherViewModel").d("refreshLocation: %s", message)
         }
     }
 }

@@ -1,9 +1,12 @@
 package com.tacocat.catwithumbrella
 
+import android.location.Location
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -26,5 +29,23 @@ class LocationRepositoryTest {
                 LocationRepository.saveLastLocation(context, previousLocation)
             }
         }
+    }
+
+    @Test
+    fun usesLastKnownLocationWhenFreshFixIsUnavailable() {
+        val lastKnownLocation = Location("test").apply {
+            latitude = 37.7749
+            longitude = -122.4194
+        }
+
+        val result = LocationRepository.resolveLocation(null, lastKnownLocation)
+
+        assertEquals(SavedLocation(37.7749, -122.4194), result?.location)
+        assertFalse(result?.isFresh ?: true)
+    }
+
+    @Test
+    fun returnsNullWhenNoLocationFixIsAvailable() {
+        assertNull(LocationRepository.resolveLocation(null, null))
     }
 }

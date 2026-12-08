@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +44,7 @@ fun LocationRefreshControl(
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label)
+        Text(text = label, color = SecondaryTextColor)
         Spacer(modifier = Modifier.width(6.dp))
         if (isRefreshing) {
             CircularProgressIndicator(
@@ -54,9 +53,10 @@ fun LocationRefreshControl(
             )
         } else {
             Icon(
-                imageVector = Icons.Filled.Refresh,
+                painter = painterResource(R.drawable.ic_refresh),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
+                tint = SecondaryTextColor,
             )
         }
     }

@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,7 +28,7 @@ class WeatherScreenTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun showsUnknownResultWhileForecastIsLoading() {
+    fun showsUnknownResultWhenForecastIsUnavailable() {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
@@ -40,6 +42,22 @@ class WeatherScreenTest {
         composeTestRule.onNodeWithText("NOT SURE").assertIsDisplayed()
         composeTestRule.onNodeWithText("FORECAST UNAVAILABLE").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Refresh location: Current location").assertIsDisplayed()
+    }
+
+    @Test
+    fun hidesUnknownResultWhileForecastIsLoading() {
+        composeTestRule.setContent {
+            CatTheme {
+                WeatherScreen(
+                    state = WeatherUiState(hasLocation = true, isLoadingForecast = true),
+                    onDaySelected = {},
+                    onLocationRefresh = {},
+                )
+            }
+        }
+
+        composeTestRule.onAllNodesWithText("NOT SURE").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("FORECAST UNAVAILABLE").assertCountEquals(0)
     }
 
     @Test

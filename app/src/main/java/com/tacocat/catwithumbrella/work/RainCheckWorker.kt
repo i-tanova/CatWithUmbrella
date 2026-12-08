@@ -30,15 +30,15 @@ class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWor
     @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
         return try {
-            val freshLocation = LocationRepository.freshLocation(
+            val resolvedLocation = LocationRepository.currentLocation(
                 applicationContext,
                 requireBackgroundPermission = true,
             )
-            val location = freshLocation
+            val location = resolvedLocation?.location
                 ?: LocationRepository.lastLocation(applicationContext)
                 ?: return Result.success()
-            if (freshLocation != null) {
-                LocationRepository.saveLastLocation(applicationContext, freshLocation)
+            if (resolvedLocation?.isFresh == true) {
+                LocationRepository.saveLastLocation(applicationContext, location)
             }
             val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
             if (WeatherRepository.willRain(forecast, Day.Tomorrow) == true) {

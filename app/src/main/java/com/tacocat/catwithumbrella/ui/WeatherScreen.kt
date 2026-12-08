@@ -15,13 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -31,18 +32,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tacocat.catwithumbrella.BuildConfig
 import com.tacocat.catwithumbrella.Day
 import com.tacocat.catwithumbrella.DayForecastUiState
 import com.tacocat.catwithumbrella.LocationRefreshError
 import com.tacocat.catwithumbrella.R
 import com.tacocat.catwithumbrella.WeatherCondition
 import com.tacocat.catwithumbrella.WeatherUiState
-
-private val ScreenBackground = Color(0xFF0E0E0E)
-private val SelectedRowBackground = Color(0xFF1C1B1B)
-private val DividerColor = Color(0xFF444748)
-private val MainTextColor = Color(0xFFE5E2E1)
-private val SecondaryTextColor = Color(0xFFC4C7C7)
+import timber.log.Timber
 
 @Composable
 fun WeatherScreen(
@@ -50,6 +47,14 @@ fun WeatherScreen(
     onDaySelected: (Day) -> Unit,
     onLocationRefresh: () -> Unit,
 ) {
+    LaunchedEffect(state) {
+        if (BuildConfig.DEBUG) {
+            Timber.tag("WeatherScreen").d(
+                "State changed: $state"
+            )
+        }
+    }
+
     if (!state.hasLocation) {
         LocationLoadingScreen(
             isLoadingSavedLocation = state.isLoadingSavedLocation,
@@ -76,7 +81,7 @@ fun WeatherScreen(
             Surface(
                 modifier = Modifier.size(64.dp),
                 shape = RoundedCornerShape(6.dp),
-                color = Color.Black,
+                color = ScreenBackground,
                 border = BorderStroke(1.dp, DividerColor),
             ) {
                 Image(
@@ -100,30 +105,37 @@ fun WeatherScreen(
                 color = SecondaryTextColor,
                 fontSize = 24.sp,
             )
-            Text(
-                text = stringResource(
-                    when (isRaining) {
-                        true -> R.string.answer_yes
-                        false -> R.string.answer_no
-                        null -> R.string.answer_not_sure
-                    }
-                ),
-                color = MainTextColor,
-                fontSize = 60.sp,
-                lineHeight = 68.sp,
-            )
-            Text(
-                text = stringResource(
-                    when {
-                        isRaining == true -> R.string.condition_rain_expected
-                        state.dayForecasts == null -> R.string.forecast_unavailable
-                        selectedCondition == null -> R.string.forecast_unavailable
-                        else -> selectedCondition.label
-                    }
-                ),
-                color = SecondaryTextColor,
-                fontSize = 14.sp,
-            )
+            if (state.isLoadingForecast) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = MainTextColor,
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        when (isRaining) {
+                            true -> R.string.answer_yes
+                            false -> R.string.answer_no
+                            null -> R.string.answer_not_sure
+                        }
+                    ),
+                    color = MainTextColor,
+                    fontSize = 60.sp,
+                    lineHeight = 68.sp,
+                )
+                Text(
+                    text = stringResource(
+                        when {
+                            isRaining == true -> R.string.condition_rain_expected
+                            state.dayForecasts == null -> R.string.forecast_unavailable
+                            selectedCondition == null -> R.string.forecast_unavailable
+                            else -> selectedCondition.label
+                        }
+                    ),
+                    color = SecondaryTextColor,
+                    fontSize = 14.sp,
+                )
+            }
 
             Spacer(modifier = Modifier.height(40.dp))
 

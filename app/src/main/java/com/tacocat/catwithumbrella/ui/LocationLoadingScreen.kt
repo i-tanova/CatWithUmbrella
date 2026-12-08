@@ -43,7 +43,7 @@ fun LocationLoadingScreen(
     }
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color.Black,
+        color = ScreenBackground,
     ) {
         Column(
             modifier = Modifier.safeDrawingPadding(),
@@ -59,13 +59,13 @@ fun LocationLoadingScreen(
             if (isLoadingSavedLocation) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(40.dp),
-                    color = TextGrey,
+                    color = SecondaryTextColor,
                 )
                 Spacer(modifier = Modifier.height(20.dp))
             }
             Text(
                 text = stringResource(message),
-                color = TextGrey,
+                color = SecondaryTextColor,
                 textAlign = TextAlign.Center,
                 fontSize = 18.sp,
             )
