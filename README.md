@@ -2,6 +2,14 @@
 
 CatWithUmbrella is an Android app that uses your location and the OpenWeather forecast to answer the question: “Do I need an umbrella?” It cycles through the forecast for today, tomorrow, and the weekend.
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/weather-screen.png" alt="Weather forecast screen" width="250">
+  <img src="screenshots/location-loading.png" alt="Location loading screen" width="250">
+  <img src="screenshots/forecast-loading.png" alt="Forecast loading screen" width="250">
+</p>
+
 ## Requirements
 
 - Android Studio version compatible with Android Gradle Plugin 9.2.1
