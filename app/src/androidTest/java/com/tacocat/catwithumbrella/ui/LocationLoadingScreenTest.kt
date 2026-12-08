@@ -1,11 +1,14 @@
 package com.tacocat.catwithumbrella.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.tacocat.catwithumbrella.LocationRefreshError
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,17 +45,32 @@ class LocationLoadingScreenTest {
     }
 
     @Test
-    fun tappingCurrentLocationRequestsRefresh() {
+    fun doesNotShowRefreshLocationOption() {
+        composeTestRule.setContent {
+            CatTheme {
+                LocationLoadingScreen()
+            }
+        }
+
+        composeTestRule.onAllNodesWithText("Use current location").assertCountEquals(0)
+    }
+
+    @Test
+    fun showsRefreshOptionWhenLocationIsUnavailable() {
         var refreshRequested = false
         composeTestRule.setContent {
             CatTheme {
                 LocationLoadingScreen(
+                    locationRefreshError = LocationRefreshError.Unavailable,
                     onRefreshLocation = { refreshRequested = true },
                 )
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Refresh location: Use current location").performClick()
+        composeTestRule
+            .onNodeWithContentDescription("Refresh location")
+            .assertIsDisplayed()
+            .performClick()
         assertTrue(refreshRequested)
     }
 }

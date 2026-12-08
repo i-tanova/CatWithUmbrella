@@ -4,6 +4,11 @@ import com.google.gson.annotations.SerializedName
 
 data class WeatherResponse(
     @SerializedName("list") val list: List<WeatherInfo>? = null,
+    @SerializedName("city") val city: ForecastCity? = null,
+)
+
+data class ForecastCity(
+    @SerializedName("name") val name: String? = null,
 )
 
 data class WeatherInfo(

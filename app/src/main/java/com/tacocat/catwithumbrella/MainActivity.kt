@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
                 val viewModel: WeatherViewModel = viewModel()
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 var showBackgroundLocationRationale by remember { mutableStateOf(false) }
+                var notificationPermissionResolved by remember { mutableStateOf(false) }
+                var automaticLocationRequestStarted by remember { mutableStateOf(false) }
 
                 fun showBackgroundLocationRationaleIfNeeded() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
@@ -60,7 +62,9 @@ class MainActivity : ComponentActivity() {
                 ) {}
                 val notificationPermissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
-                ) {}
+                ) {
+                    notificationPermissionResolved = true
+                }
 
                 fun refreshLocation() {
                     if (LocationRepository.hasLocationPermission(this@MainActivity)) {
@@ -85,6 +89,24 @@ class MainActivity : ComponentActivity() {
                         ) != android.content.pm.PackageManager.PERMISSION_GRANTED
                     ) {
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        notificationPermissionResolved = true
+                    }
+                }
+
+                LaunchedEffect(
+                    state.isLoadingSavedLocation,
+                    state.hasLocation,
+                    notificationPermissionResolved,
+                ) {
+                    if (
+                        notificationPermissionResolved &&
+                        !state.isLoadingSavedLocation &&
+                        !state.hasLocation &&
+                        !automaticLocationRequestStarted
+                    ) {
+                        automaticLocationRequestStarted = true
+                        refreshLocation()
                     }
                 }
 

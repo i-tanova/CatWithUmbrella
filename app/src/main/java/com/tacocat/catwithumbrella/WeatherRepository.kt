@@ -7,6 +7,7 @@ import android.os.Build
 import com.tacocat.catwithumbrella.BuildConfig
 import com.tacocat.catwithumbrella.networking.ApiClient
 import com.tacocat.catwithumbrella.networking.WeatherInfo
+import com.tacocat.catwithumbrella.networking.WeatherResponse
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -30,8 +31,11 @@ object WeatherRepository {
 
     private const val STRONG_WIND_SPEED_METERS_PER_SECOND = 10.8
 
+    suspend fun forecastResponse(lat: Double, lng: Double): WeatherResponse =
+        ApiClient.weatherApi.getWeather("metric", lat, lng, BuildConfig.OPENWEATHER_API_KEY)
+
     suspend fun forecast(lat: Double, lng: Double): List<WeatherInfo> =
-        ApiClient.weatherApi.getWeather("metric", lat, lng, BuildConfig.OPENWEATHER_API_KEY).list.orEmpty()
+        forecastResponse(lat, lng).list.orEmpty()
 
     suspend fun cityName(context: Context, lat: Double, lng: Double): String? {
         return try {
