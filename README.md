@@ -33,7 +33,7 @@ The app requires location permission to get a forecast for the device's current 
 
 The app reads the OpenWeather API key from Gradle properties and exposes it to the app as a BuildConfig field.
 
-Add a key to the ignored `local.properties` file in the repository root:
+Add your key to the ignored `local.properties` file in the repository root. Keep any existing settings such as `sdk.dir`, and put the key on its own line:
 
 ```properties
 OPENWEATHER_API_KEY=your_openweather_api_key
@@ -41,6 +41,6 @@ OPENWEATHER_API_KEY=your_openweather_api_key
 
 You can also provide the property globally in `~/.gradle/gradle.properties` or for one build with `-POPENWEATHER_API_KEY=your_openweather_api_key`.
 
-Never commit API keys or other secrets. `local.properties` is ignored by Git, while global Gradle properties remain outside the repository.
+Never put the real key in this README or commit it. `local.properties` is ignored by Git, while global Gradle properties remain outside the repository.
 
 Dependency versions are maintained in `gradle/libs.versions.toml`.
