@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tacocat.catwithumbrella.Day
 import com.tacocat.catwithumbrella.DayForecastUiState
+import com.tacocat.catwithumbrella.LocationRefreshError
 import com.tacocat.catwithumbrella.R
 import com.tacocat.catwithumbrella.WeatherCondition
 import com.tacocat.catwithumbrella.WeatherUiState
@@ -47,9 +48,15 @@ private val SecondaryTextColor = Color(0xFFC4C7C7)
 fun WeatherScreen(
     state: WeatherUiState,
     onDaySelected: (Day) -> Unit,
+    onLocationRefresh: () -> Unit,
 ) {
     if (!state.hasLocation) {
-        LocationLoadingScreen()
+        LocationLoadingScreen(
+            isLoadingSavedLocation = state.isLoadingSavedLocation,
+            isRefreshingLocation = state.isRefreshingLocation,
+            locationRefreshError = state.locationRefreshError,
+            onRefreshLocation = onLocationRefresh,
+        )
         return
     }
 
@@ -135,13 +142,27 @@ fun WeatherScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Text(
-                text = state.locationName.orEmpty(),
-                color = SecondaryTextColor,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 24.dp),
+            LocationRefreshControl(
+                label = state.locationName ?: stringResource(R.string.current_location),
+                isRefreshing = state.isRefreshingLocation,
+                enabled = !state.isLoadingSavedLocation,
+                onClick = onLocationRefresh,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
+            state.locationRefreshError?.let { error ->
+                Text(
+                    text = stringResource(
+                        when (error) {
+                            LocationRefreshError.PermissionDenied -> R.string.location_permission_denied
+                            LocationRefreshError.Unavailable -> R.string.location_unavailable
+                        }
+                    ),
+                    color = SecondaryTextColor,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+            }
         }
     }
 }
@@ -190,6 +211,7 @@ private fun WeatherScreenPreview() {
                 ),
             ),
             onDaySelected = {},
+            onLocationRefresh = {},
         )
     }
 }

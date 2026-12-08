@@ -3,6 +3,16 @@
     <string name="app_icon_description">Cat under an umbrella app icon</string>
     <string name="do_i_need_umbrella">Do I need umbrella</string>
     <string name="loading_location">Loading your location…</string>
+    <string name="use_current_location">Use current location</string>
+    <string name="current_location">Current location</string>
+    <string name="refresh_location">Refresh location: %1$s</string>
+    <string name="tap_to_set_location">Tap below to set your location</string>
+    <string name="location_unavailable">Could not get a fresh location. Try again.</string>
+    <string name="location_permission_denied">Location permission is needed to refresh.</string>
+    <string name="background_location_title">Keep location fresh in the background?</string>
+    <string name="background_location_rationale">Allow all the time so scheduled rain checks can refresh and save your location when the app is closed. You can still refresh manually if you do not allow this.</string>
+    <string name="background_location_continue">Continue</string>
+    <string name="background_location_not_now">Not now</string>
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_weekend">Weekend</string>

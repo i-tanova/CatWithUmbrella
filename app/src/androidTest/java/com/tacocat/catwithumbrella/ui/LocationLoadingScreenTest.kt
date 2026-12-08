@@ -4,7 +4,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +21,7 @@ class LocationLoadingScreenTest {
     fun showsLocationLoadingMessage() {
         composeTestRule.setContent {
             CatTheme {
-                LocationLoadingScreen()
+                LocationLoadingScreen(isLoadingSavedLocation = true)
             }
         }
 
@@ -37,5 +39,20 @@ class LocationLoadingScreenTest {
         composeTestRule
             .onNodeWithContentDescription("Cat under an umbrella app icon")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun tappingCurrentLocationRequestsRefresh() {
+        var refreshRequested = false
+        composeTestRule.setContent {
+            CatTheme {
+                LocationLoadingScreen(
+                    onRefreshLocation = { refreshRequested = true },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Refresh location: Use current location").performClick()
+        assertTrue(refreshRequested)
     }
 }

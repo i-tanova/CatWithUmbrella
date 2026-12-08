@@ -14,6 +14,7 @@ import com.tacocat.catwithumbrella.Day
 import com.tacocat.catwithumbrella.DayForecastUiState
 import com.tacocat.catwithumbrella.WeatherCondition
 import com.tacocat.catwithumbrella.WeatherUiState
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,18 +30,21 @@ class WeatherScreenTest {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
-                    state = WeatherUiState(hasLocation = true),
+                    state = WeatherUiState(hasLocation = true, isLoadingSavedLocation = false),
                     onDaySelected = {},
+                    onLocationRefresh = {},
                 )
             }
         }
 
         composeTestRule.onNodeWithText("NOT SURE").assertIsDisplayed()
         composeTestRule.onNodeWithText("FORECAST UNAVAILABLE").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Refresh location: Current location").assertIsDisplayed()
     }
 
     @Test
     fun showsAllDaysAndSelectsTheMatchingForecast() {
+        var refreshRequested = false
         composeTestRule.setContent {
             CatTheme {
                 var state by remember {
@@ -48,6 +52,7 @@ class WeatherScreenTest {
                         WeatherUiState(
                             hasLocation = true,
                             locationName = "San Francisco",
+                            isLoadingSavedLocation = false,
                             dayForecasts = mapOf(
                                 Day.Today to DayForecastUiState(true, WeatherCondition.Rain),
                                 Day.Tomorrow to DayForecastUiState(false, WeatherCondition.StrongWind),
@@ -59,6 +64,7 @@ class WeatherScreenTest {
                 WeatherScreen(
                     state = state,
                     onDaySelected = { state = state.copy(selectedDay = it) },
+                    onLocationRefresh = { refreshRequested = true },
                 )
             }
         }
@@ -75,5 +81,8 @@ class WeatherScreenTest {
         composeTestRule.onNodeWithText("Tomorrow").assertIsDisplayed()
         composeTestRule.onNodeWithText("NO").assertIsDisplayed()
         composeTestRule.onNodeWithText("GUSTS").assertIsDisplayed()
+
+        composeTestRule.onNodeWithContentDescription("Refresh location: San Francisco").performClick()
+        assertTrue(refreshRequested)
     }
 }
