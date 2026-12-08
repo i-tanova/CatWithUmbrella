@@ -17,11 +17,11 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.google.android.gms.location.LocationServices
 import com.tacocat.catwithumbrella.Day
+import com.tacocat.catwithumbrella.LocationRepository
 import com.tacocat.catwithumbrella.R
 import com.tacocat.catwithumbrella.WeatherRepository
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
@@ -29,16 +29,25 @@ class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
-        if (!hasLocationPermission(applicationContext)) return Result.success()
         return try {
-            val location = LocationServices.getFusedLocationProviderClient(applicationContext)
-                .lastLocation.await() ?: return Result.success()
+            val freshLocation = LocationRepository.freshLocation(
+                applicationContext,
+                requireBackgroundPermission = true,
+            )
+            val location = freshLocation
+                ?: LocationRepository.lastLocation(applicationContext)
+                ?: return Result.success()
+            if (freshLocation != null) {
+                LocationRepository.saveLastLocation(applicationContext, freshLocation)
+            }
             val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
             if (WeatherRepository.willRain(forecast, Day.Tomorrow) == true) {
                 Timber.d("Tomorrow will rain")
                 showWillRainNotification()
             }
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Rain check failed")
             Result.retry()
@@ -69,11 +78,6 @@ class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWor
         private const val CHANNEL_ID = "Rain"
         private const val NOTIFICATION_ID = 1
         private const val WORK_NAME = "check_weather"
-
-        fun hasLocationPermission(context: Context) =
-            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any {
-                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-            }
 
         // WorkManager persists across reboots, replacing the old JobScheduler + boot receiver.
         fun schedule(context: Context) {

@@ -17,6 +17,12 @@
 - The technology stack is Jetpack Compose, the Navigation library, and Room.
 - This is a learning project. Follow Android best practices and prioritize clear, high-quality code that demonstrates them.
 
+# Decision log
+
+- Read `ai/decision-log.md` before making a related product or architecture decision.
+- Whenever a product, architecture, privacy, or implementation decision is made, add it to `ai/decision-log.md` in the same change.
+- Include the date, decision, context and rationale, and meaningful consequences. Preserve prior entries; mark superseded decisions instead of silently replacing them.
+
 # Secrets policy
 
 - Never expose API keys, tokens, passwords, private certificates, or other secrets in source code, resource files, logs, commits, screenshots, responses, or documentation examples.
