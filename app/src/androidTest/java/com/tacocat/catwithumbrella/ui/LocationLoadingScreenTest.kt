@@ -28,7 +28,8 @@ class LocationLoadingScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Loading your location…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Finding location").assertIsDisplayed()
+        composeTestRule.onNodeWithText("GETTING YOUR LOCATION").assertIsDisplayed()
     }
 
     @Test

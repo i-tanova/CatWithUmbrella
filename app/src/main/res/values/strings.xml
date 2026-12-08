@@ -2,7 +2,10 @@
     <string name="app_name">CatWithUmbrella</string>
     <string name="app_icon_description">Cat under an umbrella app icon</string>
     <string name="do_i_need_umbrella">Do I need umbrella</string>
-    <string name="loading_location">Loading your location…</string>
+    <string name="loading_location">Finding location</string>
+    <string name="loading_forecast">Checking sky</string>
+    <string name="loading_location_subtitle">GETTING YOUR LOCATION</string>
+    <string name="loading_forecast_subtitle">READING LOCAL FORECAST</string>
     <string name="current_location">Current location</string>
     <string name="refresh_location">Refresh location: %1$s</string>
     <string name="refresh_location_button">Refresh location</string>
