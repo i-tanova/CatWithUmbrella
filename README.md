@@ -19,13 +19,13 @@ Open the repository root in Android Studio and sync the Gradle project. To build
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-The app reuses its saved location on launch. Grant location permission when you tap the location control to refresh it from the device. On an emulator, set a simulated location in the emulator's **Extended controls > Location** panel. Background location is required for scheduled checks to refresh the location while the app is closed. Notification permission is requested on Android 13 and later for scheduled rain alerts.
+The app reuses its saved location on launch. If none is saved, it requests foreground location permission and fetches the device's current location automatically; if that location cannot be fetched, use the retry option on the loading screen. On the main screen, tap the location control to refresh it. On an emulator, set a simulated location in the emulator's **Extended controls > Location** panel. Background location is required for scheduled checks to refresh the location while the app is closed. Notification permission is requested on Android 13 and later for scheduled rain alerts.
 
 ## How it works
 
 - The UI is built with Jetpack Compose and Material 3.
 - The app requests the OpenWeather five-day forecast for its saved coordinates.
-- Google Play services gets a fresh fix when the user taps the location control or when a scheduled rain check has background permission. Fresh fixes are saved, and app launch reuses the saved coordinates.
+- Google Play services gets a fresh fix when no location is saved at launch, when the user taps the main-screen location control, or when a scheduled rain check has background permission. Fresh fixes are saved, and app launch reuses the saved coordinates.
 - Scheduled location updates on Android 10 and later require background location access. If that access is not granted, scheduled checks use the saved location.
 - The screen cycles from today to tomorrow after 3 seconds, then to the weekend after another 4 seconds. Tap the screen to restart the cycle.
 - WorkManager checks for tomorrow's rain every 6 hours when an unmetered network is available. If rain is forecast, the worker posts a notification.

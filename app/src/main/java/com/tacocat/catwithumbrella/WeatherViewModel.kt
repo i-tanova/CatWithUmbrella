@@ -74,6 +74,10 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
             logRefresh("Skipped: refresh already in progress")
             return
         }
+        if (currentState.isLoadingForecast) {
+            logRefresh("Skipped: forecast is still loading")
+            return
+        }
 
         logRefresh("Started")
         viewModelScope.launch {
@@ -98,6 +102,7 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
                         locationName = null,
                         dayForecasts = null,
                         isLoadingForecast = true,
+                        isRefreshingLocation = false,
                         locationRefreshError = null,
                     )
                 }
@@ -124,10 +129,15 @@ class WeatherViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(isLoadingForecast = true) }
         try {
             val context = getApplication<Application>()
-            val locationName = WeatherRepository.cityName(context, location.latitude, location.longitude)
-            _state.update { it.copy(locationName = locationName) }
+            val geocodedLocationName = WeatherRepository.cityName(context, location.latitude, location.longitude)
+                ?.takeIf(String::isNotBlank)
+            _state.update { it.copy(locationName = geocodedLocationName) }
 
-            val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
+            val response = WeatherRepository.forecastResponse(location.latitude, location.longitude)
+            val locationName = geocodedLocationName
+                ?: response.city?.name?.takeIf(String::isNotBlank)
+            _state.update { it.copy(locationName = locationName) }
+            val forecast = response.list.orEmpty()
             Timber.d("Forecast loaded: %d entries", forecast.size)
             val dayForecasts = Day.entries.associateWith { day ->
                 DayForecastUiState(

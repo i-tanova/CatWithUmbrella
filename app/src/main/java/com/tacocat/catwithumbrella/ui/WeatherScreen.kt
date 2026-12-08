@@ -50,7 +50,15 @@ fun WeatherScreen(
     LaunchedEffect(state) {
         if (BuildConfig.DEBUG) {
             Timber.tag("WeatherScreen").d(
-                "State changed: $state"
+                "State changed: hasLocation=%s, hasLocationName=%s, selectedDay=%s, hasForecast=%s, " +
+                    "isLoadingForecast=%s, isRefreshingLocation=%s, refreshError=%s",
+                state.hasLocation,
+                state.locationName != null,
+                state.selectedDay,
+                state.dayForecasts != null,
+                state.isLoadingForecast,
+                state.isRefreshingLocation,
+                state.locationRefreshError,
             )
         }
     }
@@ -157,7 +165,7 @@ fun WeatherScreen(
             LocationRefreshControl(
                 label = state.locationName ?: stringResource(R.string.current_location),
                 isRefreshing = state.isRefreshingLocation,
-                enabled = !state.isLoadingSavedLocation,
+                enabled = !state.isLoadingSavedLocation && !state.isLoadingForecast,
                 onClick = onLocationRefresh,
                 modifier = Modifier.padding(bottom = 8.dp),
             )

@@ -35,3 +35,15 @@
 - **Decision:** Show a loading indicator instead of the "Not sure" result and forecast-unavailable message while forecast data is being fetched.
 - **Context and rationale:** An unknown result describes missing forecast information, not an in-progress request.
 - **Consequences:** Loading and unavailable forecast states are visually distinct.
+
+## 2026-12-08: Separate location refresh progress from forecast loading
+
+- **Decision:** Stop the location-refresh spinner when device coordinates are resolved and saved; keep forecast loading represented separately. Use the forecast response's city name when reverse geocoding does not provide one.
+- **Context and rationale:** Resolving a location and loading its forecast are separate operations, and a generic location label should not persist when the weather service supplies a city name.
+- **Consequences:** The location control returns to its refresh icon while forecast data loads, and the resolved city name can fall back to the API response.
+
+## 2026-12-08: Automatically fetch location when no saved location exists
+
+- **Decision:** On startup, use a saved location when available; otherwise automatically request foreground location and fetch the current location. Keep the location name visible on the main screen beside an icon-only refresh button, and offer the same icon-only retry on the loading screen if the initial fetch is unavailable.
+- **Context and rationale:** Avoid requiring an extra tap to initialize the app when it has no saved location, while keeping refresh as an explicit action once the main screen is available.
+- **Consequences:** If foreground permission has not been granted, the app requests it during startup. The location-loading screen shows progress and offers a retry only if location is unavailable.

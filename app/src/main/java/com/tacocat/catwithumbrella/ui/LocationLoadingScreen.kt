@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -15,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -32,14 +30,11 @@ fun LocationLoadingScreen(
     locationRefreshError: LocationRefreshError? = null,
     onRefreshLocation: () -> Unit = {},
 ) {
+    val isLoading = isLoadingSavedLocation || isRefreshingLocation || locationRefreshError == null
     val message = when (locationRefreshError) {
         LocationRefreshError.PermissionDenied -> R.string.location_permission_denied
         LocationRefreshError.Unavailable -> R.string.location_unavailable
-        null -> if (isLoadingSavedLocation || isRefreshingLocation) {
-            R.string.loading_location
-        } else {
-            R.string.tap_to_set_location
-        }
+        null -> R.string.loading_location
     }
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -56,7 +51,7 @@ fun LocationLoadingScreen(
                 modifier = Modifier.size(220.dp),
             )
             Spacer(modifier = Modifier.height(20.dp))
-            if (isLoadingSavedLocation) {
+            if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(40.dp),
                     color = SecondaryTextColor,
@@ -69,14 +64,14 @@ fun LocationLoadingScreen(
                 textAlign = TextAlign.Center,
                 fontSize = 18.sp,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            LocationRefreshControl(
-                label = stringResource(R.string.use_current_location),
-                isRefreshing = isRefreshingLocation,
-                enabled = !isLoadingSavedLocation,
-                onClick = onRefreshLocation,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            if (locationRefreshError == LocationRefreshError.Unavailable) {
+                Spacer(modifier = Modifier.height(12.dp))
+                LocationRefreshButton(
+                    contentDescription = stringResource(R.string.refresh_location_button),
+                    isRefreshing = isRefreshingLocation,
+                    onClick = onRefreshLocation,
+                )
+            }
         }
     }
 }

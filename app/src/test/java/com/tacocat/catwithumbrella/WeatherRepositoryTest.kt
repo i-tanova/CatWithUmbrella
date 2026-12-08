@@ -15,10 +15,11 @@ class WeatherRepositoryTest {
     @Test
     fun parsesWeatherConditionAndWindFromForecastResponse() {
         val response = Gson().fromJson(
-            """{"list":[{"dt":1,"weather":[{"id":601,"main":"Snow","description":"light snow"}],"wind":{"speed":7.2,"gust":11.2}}]}""",
+            """{"city":{"name":"San Francisco"},"list":[{"dt":1,"weather":[{"id":601,"main":"Snow","description":"light snow"}],"wind":{"speed":7.2,"gust":11.2}}]}""",
             WeatherResponse::class.java,
         )
 
+        assertEquals("San Francisco", response.city?.name)
         val entry = response.list.orEmpty().single()
         assertEquals("Snow", entry.weather?.firstOrNull()?.main)
         assertEquals(7.2, entry.wind?.speed ?: 0.0, 0.0)
