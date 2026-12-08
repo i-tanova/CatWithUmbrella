@@ -45,7 +45,7 @@ class WeatherScreenTest {
     }
 
     @Test
-    fun hidesUnknownResultWhileForecastIsLoading() {
+    fun showsLoadingScreenWhileForecastIsLoading() {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
@@ -56,8 +56,82 @@ class WeatherScreenTest {
             }
         }
 
+        composeTestRule.onNodeWithText("Checking sky").assertIsDisplayed()
+        composeTestRule.onNodeWithText("READING LOCAL FORECAST").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("NOT SURE").assertCountEquals(0)
         composeTestRule.onAllNodesWithText("FORECAST UNAVAILABLE").assertCountEquals(0)
+    }
+
+    @Test
+    fun keepsForecastLoadingScreenVisibleForAtLeastTwoSeconds() {
+        composeTestRule.mainClock.autoAdvance = false
+        val state = mutableStateOf(
+            WeatherUiState(hasLocation = true, isLoadingForecast = true)
+        )
+        composeTestRule.setContent {
+            CatTheme {
+                WeatherScreen(
+                    state = state.value,
+                    onDaySelected = {},
+                    onLocationRefresh = {},
+                )
+            }
+        }
+
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.onNodeWithText("Checking sky").assertIsDisplayed()
+
+        state.value = state.value.copy(isLoadingForecast = false)
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeBy(1_983L, ignoreFrameDuration = true)
+        composeTestRule.onNodeWithText("Checking sky").assertIsDisplayed()
+
+        composeTestRule.mainClock.advanceTimeBy(1L, ignoreFrameDuration = true)
+        composeTestRule.mainClock.advanceTimeBy(400L, ignoreFrameDuration = true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodesWithText("Checking sky").assertCountEquals(0)
+        composeTestRule.onNodeWithText("NOT SURE").assertIsDisplayed()
+    }
+
+    @Test
+    fun showsLoadingScreenWhileLocationIsLoading() {
+        composeTestRule.setContent {
+            CatTheme {
+                WeatherScreen(
+                    state = WeatherUiState(isLoadingSavedLocation = true),
+                    onDaySelected = {},
+                    onLocationRefresh = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Finding location").assertIsDisplayed()
+        composeTestRule.onNodeWithText("GETTING YOUR LOCATION").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("NOT SURE").assertCountEquals(0)
+    }
+
+    @Test
+    fun transitionsFromLocationLoadingToWeatherScreen() {
+        composeTestRule.mainClock.autoAdvance = false
+        val state = mutableStateOf(WeatherUiState(isLoadingSavedLocation = true))
+        composeTestRule.setContent {
+            CatTheme {
+                WeatherScreen(
+                    state = state.value,
+                    onDaySelected = {},
+                    onLocationRefresh = {},
+                )
+            }
+        }
+
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.onNodeWithText("Finding location").assertIsDisplayed()
+
+        state.value = WeatherUiState(hasLocation = true, isLoadingSavedLocation = false)
+        composeTestRule.mainClock.advanceTimeBy(400L, ignoreFrameDuration = true)
+
+        composeTestRule.onNodeWithText("NOT SURE").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Finding location").assertCountEquals(0)
     }
 
     @Test

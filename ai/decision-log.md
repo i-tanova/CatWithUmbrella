@@ -30,17 +30,29 @@
 - **Context and rationale:** A day can be mostly cloudy while still having rain in one or more forecast intervals, so the two values communicate different parts of the forecast.
 - **Consequences:** A state such as `rainExpected=true` with `condition=Cloudy` is valid and means rain is expected at some point, while cloudy is the dominant condition for the day.
 
-## 2026-12-08: Hide the unknown result while forecast data loads
+## 2026-12-08: Prevent forecast loading screen flashes
 
-- **Decision:** Show a loading indicator instead of the "Not sure" result and forecast-unavailable message while forecast data is being fetched.
-- **Context and rationale:** An unknown result describes missing forecast information, not an in-progress request.
-- **Consequences:** Loading and unavailable forecast states are visually distinct.
+- **Decision:** Show the animated `DropsLoadingScreen` instead of the "Not sure" result and forecast-unavailable message while forecast data is being fetched, and keep it visible for at least two seconds.
+- **Context and rationale:** An unknown result describes missing forecast information, not an in-progress request; a minimum display time prevents a brief fetch from causing a distracting flash.
+- **Consequences:** Loading and unavailable forecast states are visually distinct, and fast forecast responses do not immediately dismiss the loading animation.
+
+## 2026-12-08: Animate loading-to-weather transitions
+
+- **Decision:** Transition between loading screens and the weather screen with a 350 ms fade and subtle upward entrance.
+- **Context and rationale:** Replace the abrupt screen swap with a restrained transition that fits the app's minimal interface.
+- **Consequences:** Location and forecast loading states ease into the weather screen without changing loading or forecast behavior.
 
 ## 2026-12-08: Separate location refresh progress from forecast loading
 
 - **Decision:** Stop the location-refresh spinner when device coordinates are resolved and saved; keep forecast loading represented separately. Use the forecast response's city name when reverse geocoding does not provide one.
 - **Context and rationale:** Resolving a location and loading its forecast are separate operations, and a generic location label should not persist when the weather service supplies a city name.
 - **Consequences:** The location control returns to its refresh icon while forecast data loads, and the resolved city name can fall back to the API response.
+
+## 2026-12-08: Show the loading screen during location and forecast requests
+
+- **Decision:** Keep `LocationLoadingScreen` for location resolution and show the supplied dark `DropsLoadingScreen` design, with falling raindrops, during forecast loading.
+- **Context and rationale:** Avoid exposing a partially populated weather screen while its required data is not ready.
+- **Consequences:** The forecast screen shows the location name when known and distinct loading status; the weather screen appears after forecast data is ready.
 
 ## 2026-12-08: Automatically fetch location when no saved location exists
 
