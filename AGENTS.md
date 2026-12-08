@@ -16,3 +16,10 @@
 - This is a minimalist weather app that shows only the basics. Keep the experience focused and avoid overwhelming users.
 - The technology stack is Jetpack Compose, the Navigation library, and Room.
 - This is a learning project. Follow Android best practices and prioritize clear, high-quality code that demonstrates them.
+
+# Secrets policy
+
+- Never expose API keys, tokens, passwords, private certificates, or other secrets in source code, resource files, logs, commits, screenshots, responses, or documentation examples.
+- Keep secrets in ignored local configuration or Gradle properties; never add them to tracked Gradle files or shared constants.
+- Before completion, scan changed files for secret values and redact or remove any secret that is found.
+- If an existing secret is discovered in source control, report it clearly and recommend revoking and rotating it.
