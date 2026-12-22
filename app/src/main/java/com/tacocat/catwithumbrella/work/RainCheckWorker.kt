@@ -10,50 +10,37 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.work.Constraints
+import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.tacocat.catwithumbrella.Day
-import com.tacocat.catwithumbrella.LocationRepository
 import com.tacocat.catwithumbrella.R
-import com.tacocat.catwithumbrella.WeatherRepository
-import kotlinx.coroutines.CancellationException
+import com.tacocat.catwithumbrella.domain.usecase.CheckRainTomorrowUseCase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import java.io.IOException
 import timber.log.Timber
-import java.util.concurrent.TimeUnit
 
-class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+@HiltWorker
+class RainCheckWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val checkRainTomorrow: CheckRainTomorrowUseCase,
+) : CoroutineWorker(context, params) {
 
-    @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
         return try {
-            val resolvedLocation = LocationRepository.currentLocation(
-                applicationContext,
-                requireBackgroundPermission = true,
-            )
-            val location = resolvedLocation?.location
-                ?: LocationRepository.lastLocation(applicationContext)
-                ?: return Result.success()
-            if (resolvedLocation?.isFresh == true) {
-                LocationRepository.saveLastLocation(applicationContext, location)
-            }
-            val forecast = WeatherRepository.forecast(location.latitude, location.longitude)
-            if (WeatherRepository.willRain(forecast, Day.Tomorrow) == true) {
+            if (checkRainTomorrow()) {
                 Timber.d("Tomorrow will rain")
                 showWillRainNotification()
             }
             Result.success()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Rain check failed")
+        } catch (e: IOException) {
+            Timber.w("Rain check failed: %s", e.javaClass.simpleName)
             Result.retry()
         }
     }
 
+    @SuppressLint("MissingPermission")
     private fun showWillRainNotification() {
         val context = applicationContext
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -77,15 +64,5 @@ class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWor
     companion object {
         private const val CHANNEL_ID = "Rain"
         private const val NOTIFICATION_ID = 1
-        private const val WORK_NAME = "check_weather"
-
-        // WorkManager persists across reboots, replacing the old JobScheduler + boot receiver.
-        fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<RainCheckWorker>(6, TimeUnit.HOURS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
-                .build()
-            WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
-        }
     }
 }

@@ -27,25 +27,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tacocat.catwithumbrella.LocationRefreshError
 import com.tacocat.catwithumbrella.R
+import com.tacocat.catwithumbrella.ui.components.LocationRefreshButton
+import com.tacocat.catwithumbrella.ui.theme.CatTheme
+import com.tacocat.catwithumbrella.ui.theme.DividerColor
+import com.tacocat.catwithumbrella.ui.theme.MainTextColor
+import com.tacocat.catwithumbrella.ui.theme.ScreenBackground
+import com.tacocat.catwithumbrella.ui.theme.SecondaryTextColor
+import com.tacocat.catwithumbrella.ui.weather.LocationRefreshError
 
 @Composable
 fun LocationLoadingScreen(
-    isLoadingSavedLocation: Boolean = false,
-    isRefreshingLocation: Boolean = false,
     isLoadingForecast: Boolean = false,
     locationName: String? = null,
     locationRefreshError: LocationRefreshError? = null,
     onRefreshLocation: () -> Unit = {},
 ) {
-    val isLoading = isLoadingSavedLocation ||
-        isRefreshingLocation ||
-        isLoadingForecast ||
-        locationRefreshError == null
     val message = when (locationRefreshError) {
         LocationRefreshError.PermissionDenied -> R.string.location_permission_denied
         LocationRefreshError.Unavailable -> R.string.location_unavailable
@@ -84,7 +84,7 @@ fun LocationLoadingScreen(
             )
 
             Spacer(modifier = Modifier.weight(0.9f))
-            if (isLoading) {
+            if (locationRefreshError == null) {
                 FallingRainAnimation()
             } else {
                 Spacer(modifier = Modifier.size(width = 180.dp, height = 148.dp))
@@ -125,7 +125,7 @@ fun LocationLoadingScreen(
             if (locationRefreshError == LocationRefreshError.Unavailable) {
                 LocationRefreshButton(
                     contentDescription = stringResource(R.string.refresh_location_button),
-                    isRefreshing = isRefreshingLocation,
+                    isRefreshing = false,
                     onClick = onRefreshLocation,
                 )
             }
@@ -234,10 +234,28 @@ private fun FallingRainAnimation() {
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun LocationLoadingScreenPreview() {
     CatTheme {
         LocationLoadingScreen()
     }
+}
+
+@PreviewLightDark
+@Composable
+private fun LocationUnavailablePreview() {
+    CatTheme { LocationLoadingScreen(locationRefreshError = LocationRefreshError.Unavailable) }
+}
+
+@PreviewLightDark
+@Composable
+private fun LocationDeniedPreview() {
+    CatTheme { LocationLoadingScreen(locationRefreshError = LocationRefreshError.PermissionDenied) }
+}
+
+@PreviewLightDark
+@Composable
+private fun FallingRainPreview() {
+    CatTheme { FallingRainAnimation() }
 }

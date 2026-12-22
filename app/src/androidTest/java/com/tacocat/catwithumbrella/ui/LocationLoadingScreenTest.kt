@@ -8,7 +8,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.tacocat.catwithumbrella.LocationRefreshError
+import com.tacocat.catwithumbrella.ui.theme.CatTheme
+import com.tacocat.catwithumbrella.ui.weather.LocationRefreshError
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +25,7 @@ class LocationLoadingScreenTest {
     fun showsLocationLoadingMessage() {
         composeTestRule.setContent {
             CatTheme {
-                LocationLoadingScreen(isLoadingSavedLocation = true)
+                LocationLoadingScreen()
             }
         }
 

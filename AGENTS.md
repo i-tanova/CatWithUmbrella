@@ -1,7 +1,7 @@
 # Architecture
 
 - Keep all UI code in `app/src/main/java/com/tacocat/catwithumbrella/ui/`.
-- Do not access repositories directly from UI code. Keep the data flow as UI -> ViewModel (owns UI state) -> Repository -> ViewModel updates state with the result -> UI re-renders.
+- Activities and composables must not access repositories directly. Send actions to the ViewModel, which calls domain use cases or repositories and exposes immutable UI state back to the screen.
 
 # UI rules
 
@@ -14,14 +14,15 @@
 
 - Act as an expert Android engineer.
 - This is a minimalist weather app that shows only the basics. Keep the experience focused and avoid overwhelming users.
-- The technology stack is Jetpack Compose, the Navigation library, and Room.
+- Use Jetpack Compose, Navigation 3, Hilt, WorkManager and Preferences DataStore. Room forecast caching is deferred.
 - This is a learning project. Follow Android best practices and prioritize clear, high-quality code that demonstrates them.
 
 # Decision log
 
-- Read `ai/decision-log.md` before making a related product or architecture decision.
-- Whenever a product, architecture, privacy, or implementation decision is made, add it to `ai/decision-log.md` in the same change.
-- Include the date, decision, context and rationale, and meaningful consequences. Preserve prior entries; mark superseded decisions instead of silently replacing them.
+- Read [`.ai/decisions-log.md`](.ai/decisions-log.md) before making a project decision. It is the single source of decision history.
+- Whenever a project decision is made or revised (including product, UX, architecture, implementation, tooling or privacy), append an entry in the same change. Record why the choice was made so future contributors can understand the trade-offs without reconstructing them from code.
+- Follow the existing format: `## YYYY-MM-DD: Short title`, then **Decision**, **Context and rationale** (the problem, why this option was chosen and alternatives considered, if any), and **Consequences** (benefits, costs and limitations).
+- Preserve prior entries. When changing a decision, mark the old entry as superseded and link to its replacement. Keep the architecture summary in `README.md` current when architecture choices change.
 
 # Secrets policy
 
