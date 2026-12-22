@@ -82,4 +82,10 @@
 
 - **Decision:** Maintain `.ai/decisions-log.md` as the project decision log. Record decisions and their rationale in the same change, and summarize current architecture choices in `README.md`.
 - **Context and rationale:** The previous log lived at `ai/decision-log.md`. Keeping two active logs would split the history and make it unclear where to look for the reasoning behind a change.
-- **Consequences:** The previous path points here. Contributors can find current choices in the README and trace their history, trade-offs and replacements in this log.
+- **Consequences:** The previous path initially pointed here (see [removal of the redirect](#2026-12-22-remove-the-unused-ai-directory)). Contributors can find current choices in the README and trace their history, trade-offs and replacements in this log.
+
+## 2026-12-22: Remove the unused ai directory
+
+- **Decision:** Delete the `ai/` directory and its redirect, superseding the redirect in the previous entry.
+- **Context and rationale:** The README and agent instructions already link directly to `.ai/decisions-log.md`. The old directory served no other purpose.
+- **Consequences:** Old links to `ai/decision-log.md` no longer work. The full decision history remains here.
