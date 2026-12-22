@@ -1,4 +1,4 @@
-package com.tacocat.catwithumbrella.ui
+package com.tacocat.catwithumbrella.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -1,4 +1,4 @@
-package com.tacocat.catwithumbrella.ui
+package com.tacocat.catwithumbrella.ui.weather
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -39,17 +39,27 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import com.tacocat.catwithumbrella.BuildConfig
-import com.tacocat.catwithumbrella.Day
-import com.tacocat.catwithumbrella.DayForecastUiState
-import com.tacocat.catwithumbrella.LocationRefreshError
 import com.tacocat.catwithumbrella.R
-import com.tacocat.catwithumbrella.WeatherCondition
-import com.tacocat.catwithumbrella.WeatherUiState
+import com.tacocat.catwithumbrella.domain.model.Day
+import com.tacocat.catwithumbrella.domain.model.DayForecast
+import com.tacocat.catwithumbrella.domain.model.WeatherCondition
+import com.tacocat.catwithumbrella.ui.DropsLoadingScreen
+import com.tacocat.catwithumbrella.ui.LocationLoadingScreen
+import com.tacocat.catwithumbrella.ui.components.LocationRefreshControl
+import com.tacocat.catwithumbrella.ui.components.WeatherConditionIcon
+import com.tacocat.catwithumbrella.ui.theme.CatTheme
+import com.tacocat.catwithumbrella.ui.theme.DividerColor
+import com.tacocat.catwithumbrella.ui.theme.MainTextColor
+import com.tacocat.catwithumbrella.ui.theme.ScreenBackground
+import com.tacocat.catwithumbrella.ui.theme.SecondaryTextColor
+import com.tacocat.catwithumbrella.ui.theme.SelectedRowBackground
+import kotlinx.coroutines.delay
 import timber.log.Timber
 
 private const val MIN_DROPS_LOADING_SCREEN_DURATION_NANOS = 2_000_000_000L
@@ -67,21 +77,19 @@ fun WeatherScreen(
     LaunchedEffect(state) {
         if (BuildConfig.DEBUG) {
             Timber.tag("WeatherScreen").d(
-                "State changed: hasLocation=%s, hasLocationName=%s, selectedDay=%s, hasForecast=%s, " +
-                    "isLoadingForecast=%s, isRefreshingLocation=%s, refreshError=%s",
-                state.hasLocation,
+                "State changed: phase=%s, hasLocationName=%s, day=%s, permission=%s, refreshError=%s",
+                state.phase.javaClass.simpleName,
                 state.locationName != null,
                 state.selectedDay,
-                state.dayForecasts != null,
-                state.isLoadingForecast,
-                state.isRefreshingLocation,
+                state.permission,
                 state.locationRefreshError,
             )
         }
     }
 
-    LaunchedEffect(state.isLoadingForecast) {
-        if (state.isLoadingForecast) {
+    val isLoadingForecast = state.phase == WeatherPhase.LoadingForecast
+    LaunchedEffect(isLoadingForecast) {
+        if (isLoadingForecast) {
             showDropsLoadingScreen.value = true
             dropsLoadingStartedAtNanos.longValue = withFrameNanos { it }
         } else if (showDropsLoadingScreen.value) {
@@ -95,15 +103,9 @@ fun WeatherScreen(
         }
     }
 
-    val screenMode = when {
-        state.isLoadingForecast || showDropsLoadingScreen.value -> WeatherScreenMode.ForecastLoading
-        !state.hasLocation || state.isLoadingSavedLocation || state.isRefreshingLocation ->
-            WeatherScreenMode.LocationLoading
-        else -> WeatherScreenMode.Weather
-    }
-
     AnimatedContent(
-        targetState = screenMode,
+        targetState = if (showDropsLoadingScreen.value) state.copy(phase = WeatherPhase.LoadingForecast) else state,
+        contentKey = { it.phase.screenMode },
         transitionSpec = {
             (
                 fadeIn(tween(SCREEN_TRANSITION_DURATION_MILLIS)) +
@@ -114,23 +116,21 @@ fun WeatherScreen(
                 ) togetherWith fadeOut(tween(SCREEN_TRANSITION_DURATION_MILLIS))
         },
         label = "weather screen transition",
-    ) { targetMode ->
-        when (targetMode) {
+    ) { target ->
+        when (target.phase.screenMode) {
             WeatherScreenMode.ForecastLoading -> {
-                DropsLoadingScreen(locationName = state.locationName)
+                DropsLoadingScreen(locationName = target.locationName)
             }
 
             WeatherScreenMode.LocationLoading -> {
                 LocationLoadingScreen(
-                    isLoadingSavedLocation = state.isLoadingSavedLocation,
-                    isRefreshingLocation = state.isRefreshingLocation,
-                    locationRefreshError = state.locationRefreshError,
+                    locationRefreshError = target.locationRefreshError,
                     onRefreshLocation = onLocationRefresh,
                 )
             }
 
             WeatherScreenMode.Weather -> {
-                WeatherContent(state, onDaySelected, onLocationRefresh)
+                WeatherContent(target, onDaySelected, onLocationRefresh)
             }
         }
     }
@@ -142,13 +142,22 @@ private enum class WeatherScreenMode {
     Weather,
 }
 
+private val WeatherPhase.screenMode: WeatherScreenMode
+    get() = when (this) {
+        WeatherPhase.LoadingForecast -> WeatherScreenMode.ForecastLoading
+        WeatherPhase.ForecastUnavailable, is WeatherPhase.Ready -> WeatherScreenMode.Weather
+        WeatherPhase.LoadingSavedLocation, WeatherPhase.NeedsLocation, WeatherPhase.ResolvingLocation ->
+            WeatherScreenMode.LocationLoading
+    }
+
 @Composable
 private fun WeatherContent(
     state: WeatherUiState,
     onDaySelected: (Day) -> Unit,
     onLocationRefresh: () -> Unit,
 ) {
-    val selectedForecast = state.dayForecasts?.get(state.selectedDay)
+    val days = (state.phase as? WeatherPhase.Ready)?.days
+    val selectedForecast = days?.get(state.selectedDay)
     val isRaining = selectedForecast?.rainExpected
     val selectedCondition = selectedForecast?.condition
 
@@ -204,7 +213,6 @@ private fun WeatherContent(
                 text = stringResource(
                     when {
                         isRaining == true -> R.string.condition_rain_expected
-                        state.dayForecasts == null -> R.string.forecast_unavailable
                         selectedCondition == null -> R.string.forecast_unavailable
                         else -> selectedCondition.label
                     }
@@ -220,7 +228,7 @@ private fun WeatherContent(
                 Day.entries.forEach { day ->
                     DayForecastRow(
                         day = day,
-                        forecast = state.dayForecasts?.get(day),
+                        forecast = days?.get(day),
                         selected = state.selectedDay == day,
                         onClick = { onDaySelected(day) },
                     )
@@ -232,8 +240,8 @@ private fun WeatherContent(
 
             LocationRefreshControl(
                 label = state.locationName ?: stringResource(R.string.current_location),
-                isRefreshing = state.isRefreshingLocation,
-                enabled = !state.isLoadingSavedLocation && !state.isLoadingForecast,
+                isRefreshing = state.phase == WeatherPhase.ResolvingLocation,
+                enabled = state.permission == PermissionStep.None,
                 onClick = onLocationRefresh,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
@@ -258,7 +266,7 @@ private fun WeatherContent(
 @Composable
 private fun DayForecastRow(
     day: Day,
-    forecast: DayForecastUiState?,
+    forecast: DayForecast?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -283,25 +291,51 @@ private fun DayForecastRow(
     }
 }
 
-@Preview
-@Composable
-private fun WeatherScreenPreview() {
-    CatTheme {
-        WeatherScreen(
-            WeatherUiState(
-                hasLocation = true,
-                locationName = "San Francisco",
-                selectedDay = Day.Weekend,
-                dayForecasts = mapOf(
-                    Day.Today to DayForecastUiState(false, WeatherCondition.Sunny),
-                    Day.Tomorrow to DayForecastUiState(false, WeatherCondition.Cloudy),
-                    Day.Weekend to DayForecastUiState(true, WeatherCondition.Rain),
+class WeatherPreviewStates : PreviewParameterProvider<WeatherUiState> {
+    override val values = sequence {
+        val ready = WeatherUiState(
+            phase = WeatherPhase.Ready(
+                mapOf(
+                    Day.Today to DayForecast(false, WeatherCondition.Sunny),
+                    Day.Tomorrow to DayForecast(false, WeatherCondition.Cloudy),
+                    Day.Weekend to DayForecast(true, WeatherCondition.Rain),
                 ),
             ),
-            onDaySelected = {},
-            onLocationRefresh = {},
+            locationName = "San Francisco",
+            permission = PermissionStep.None,
         )
+        yield(ready)
+        yield(ready.copy(selectedDay = Day.Weekend))
+        yield(ready.copy(phase = WeatherPhase.ForecastUnavailable))
+        yield(ready.copy(locationRefreshError = LocationRefreshError.Unavailable))
+        yield(ready.copy(locationRefreshError = LocationRefreshError.PermissionDenied))
+        yield(ready.copy(phase = WeatherPhase.LoadingForecast))
+        yield(WeatherUiState())
     }
+}
+
+@PreviewLightDark
+@Composable
+private fun WeatherScreenPreview(@PreviewParameter(WeatherPreviewStates::class) state: WeatherUiState) {
+    CatTheme { WeatherScreen(state, onDaySelected = {}, onLocationRefresh = {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun WeatherContentPreview() {
+    CatTheme { WeatherContent(WeatherPreviewStates().values.first(), {}, {}) }
+}
+
+@PreviewLightDark
+@Composable
+private fun SelectedDayForecastRowPreview() {
+    CatTheme { DayForecastRow(Day.Today, DayForecast(true, WeatherCondition.Rain), selected = true) {} }
+}
+
+@PreviewLightDark
+@Composable
+private fun DayForecastRowPreview() {
+    CatTheme { DayForecastRow(Day.Tomorrow, null, selected = false) {} }
 }
 
 private val Day.label: Int

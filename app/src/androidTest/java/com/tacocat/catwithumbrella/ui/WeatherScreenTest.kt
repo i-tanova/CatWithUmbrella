@@ -12,10 +12,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.tacocat.catwithumbrella.Day
-import com.tacocat.catwithumbrella.DayForecastUiState
-import com.tacocat.catwithumbrella.WeatherCondition
-import com.tacocat.catwithumbrella.WeatherUiState
+import com.tacocat.catwithumbrella.domain.model.Day
+import com.tacocat.catwithumbrella.domain.model.DayForecast
+import com.tacocat.catwithumbrella.domain.model.WeatherCondition
+import com.tacocat.catwithumbrella.ui.theme.CatTheme
+import com.tacocat.catwithumbrella.ui.weather.PermissionStep
+import com.tacocat.catwithumbrella.ui.weather.WeatherPhase
+import com.tacocat.catwithumbrella.ui.weather.WeatherRouteContent
+import com.tacocat.catwithumbrella.ui.weather.WeatherScreen
+import com.tacocat.catwithumbrella.ui.weather.WeatherUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +37,7 @@ class WeatherScreenTest {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
-                    state = WeatherUiState(hasLocation = true, isLoadingSavedLocation = false),
+                    state = WeatherUiState(phase = WeatherPhase.ForecastUnavailable),
                     onDaySelected = {},
                     onLocationRefresh = {},
                 )
@@ -49,7 +54,7 @@ class WeatherScreenTest {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
-                    state = WeatherUiState(hasLocation = true, isLoadingForecast = true),
+                    state = WeatherUiState(phase = WeatherPhase.LoadingForecast),
                     onDaySelected = {},
                     onLocationRefresh = {},
                 )
@@ -66,7 +71,7 @@ class WeatherScreenTest {
     fun keepsForecastLoadingScreenVisibleForAtLeastTwoSeconds() {
         composeTestRule.mainClock.autoAdvance = false
         val state = mutableStateOf(
-            WeatherUiState(hasLocation = true, isLoadingForecast = true)
+            WeatherUiState(phase = WeatherPhase.LoadingForecast)
         )
         composeTestRule.setContent {
             CatTheme {
@@ -81,7 +86,7 @@ class WeatherScreenTest {
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.onNodeWithText("Checking sky").assertIsDisplayed()
 
-        state.value = state.value.copy(isLoadingForecast = false)
+        state.value = state.value.copy(phase = WeatherPhase.ForecastUnavailable)
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeBy(1_983L, ignoreFrameDuration = true)
         composeTestRule.onNodeWithText("Checking sky").assertIsDisplayed()
@@ -98,7 +103,7 @@ class WeatherScreenTest {
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
-                    state = WeatherUiState(isLoadingSavedLocation = true),
+                    state = WeatherUiState(),
                     onDaySelected = {},
                     onLocationRefresh = {},
                 )
@@ -113,7 +118,7 @@ class WeatherScreenTest {
     @Test
     fun transitionsFromLocationLoadingToWeatherScreen() {
         composeTestRule.mainClock.autoAdvance = false
-        val state = mutableStateOf(WeatherUiState(isLoadingSavedLocation = true))
+        val state = mutableStateOf(WeatherUiState())
         composeTestRule.setContent {
             CatTheme {
                 WeatherScreen(
@@ -127,11 +132,35 @@ class WeatherScreenTest {
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.onNodeWithText("Finding location").assertIsDisplayed()
 
-        state.value = WeatherUiState(hasLocation = true, isLoadingSavedLocation = false)
+        state.value = WeatherUiState(phase = WeatherPhase.ForecastUnavailable)
         composeTestRule.mainClock.advanceTimeBy(400L, ignoreFrameDuration = true)
 
         composeTestRule.onNodeWithText("NOT SURE").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Finding location").assertCountEquals(0)
+    }
+
+    @Test
+    fun dismissingBackgroundRationaleKeepsWeatherDestinationVisible() {
+        composeTestRule.setContent {
+            CatTheme {
+                CatNavHost {
+                    var permission by remember { mutableStateOf(PermissionStep.BackgroundRationale) }
+                    WeatherRouteContent(
+                        state = WeatherUiState(phase = WeatherPhase.ForecastUnavailable, permission = permission),
+                        onDaySelected = {},
+                        onLocationRefresh = {},
+                        onPermissionLaunched = { error("No OS prompt expected") },
+                        onNotificationsResolved = {},
+                        onLocationPermissionResult = {},
+                        onDismissRationale = { permission = PermissionStep.None },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Not now").performClick()
+        composeTestRule.onAllNodesWithText("Not now").assertCountEquals(0)
+        composeTestRule.onNodeWithText("FORECAST UNAVAILABLE").assertIsDisplayed()
     }
 
     @Test
@@ -142,13 +171,14 @@ class WeatherScreenTest {
                 var state by remember {
                     mutableStateOf(
                         WeatherUiState(
-                            hasLocation = true,
                             locationName = "San Francisco",
-                            isLoadingSavedLocation = false,
-                            dayForecasts = mapOf(
-                                Day.Today to DayForecastUiState(true, WeatherCondition.Rain),
-                                Day.Tomorrow to DayForecastUiState(false, WeatherCondition.StrongWind),
-                                Day.Weekend to DayForecastUiState(false, WeatherCondition.Snow),
+                            permission = PermissionStep.None,
+                            phase = WeatherPhase.Ready(
+                                mapOf(
+                                    Day.Today to DayForecast(true, WeatherCondition.Rain),
+                                    Day.Tomorrow to DayForecast(false, WeatherCondition.StrongWind),
+                                    Day.Weekend to DayForecast(false, WeatherCondition.Snow),
+                                ),
                             ),
                         )
                     )

@@ -1,6 +1,6 @@
 # CatWithUmbrella
 
-CatWithUmbrella is an Android app that uses your location and the OpenWeather forecast to answer the question: “Do I need an umbrella?” It cycles through the forecast for today, tomorrow, and the weekend.
+CatWithUmbrella is an Android app that uses your location and the OpenWeather forecast to answer the question: “Do I need an umbrella?” Select today, tomorrow, or the weekend to see the forecast.
 
 ## Screenshots
 
@@ -35,9 +35,28 @@ The app reuses its saved location on launch. If none is saved, it requests foreg
 - The app requests the OpenWeather five-day forecast for its saved coordinates.
 - Google Play services gets a fresh fix when no location is saved at launch, when the user taps the main-screen location control, or when a scheduled rain check has background permission. Fresh fixes are saved, and app launch reuses the saved coordinates.
 - Scheduled location updates on Android 10 and later require background location access. If that access is not granted, scheduled checks use the saved location.
-- The screen cycles from today to tomorrow after 3 seconds, then to the weekend after another 4 seconds. Tap the screen to restart the cycle.
+- The answer reflects whether rain is expected at any point in the selected period. The row icon shows the most common condition.
 - WorkManager checks for tomorrow's rain every 6 hours when an unmetered network is available. If rain is forecast, the worker posts a notification.
-- Debug builds log location and forecast progress with Timber and log HTTP request summaries with OkHttp.
+- Debug builds log progress with Timber without logging request URLs, coordinates, or place names.
+
+## Architecture choices
+
+The app uses **MVVM with unidirectional data flow**, following [Android's architecture guide](https://developer.android.com/topic/architecture). `WeatherScreen` sends user actions to `WeatherViewModel` through callbacks. The ViewModel calls use cases or repositories and publishes an immutable `WeatherUiState` through `StateFlow`. `WeatherRoute` collects that state with lifecycle awareness and passes it back to the screen.
+
+| Choice | Why |
+| --- | --- |
+| One Navigation 3 destination (`ui/weather`) | Loading, permission prompts and forecast results are states of the same task. Back should never return to a loading animation. |
+| ViewModel-owned state, Compose-owned Android interactions | The ViewModel coordinates startup and permission requests across configuration changes. The route launches system dialogs and reports results, so the ViewModel needs no Android `Context`. |
+| Shared use cases (`domain/usecase`) | The screen and `RainCheckWorker` use the same clock and rain rules. A manual refresh can save a last-known fix, while a scheduled check only saves a fresh one. |
+| Repositories and data sources (`data`) | Retrofit responses, geocoding and device location APIs stay behind repository interfaces. Changes to the network format do not require changes to the screen or worker. |
+| Hilt constructor injection (`di`) | The app supplies dependencies to both the ViewModel and WorkManager. Tests can substitute fake repositories and a fixed clock. |
+| Preferences DataStore for coordinates | The app only needs the last coordinate pair between sessions. Room caching is deferred, so a new forecast requires a network connection. |
+
+The [project decision log](.ai/decisions-log.md) records why each choice was made and what it means for the project.
+
+## Tests
+
+Run JVM tests with `./gradlew :app:testDebugUnitTest` and the Compose and DataStore tests on a connected emulator or device with `./gradlew :app:connectedDebugAndroidTest`.
 
 ## Configuration
 

@@ -1,4 +1,4 @@
-package com.tacocat.catwithumbrella.networking
+package com.tacocat.catwithumbrella.data.network
 
 import retrofit2.http.GET
 import retrofit2.http.Query
@@ -11,5 +11,5 @@ interface ApiInterface {
         @Query("lat") lat: Double,
         @Query("lon") lng: Double,
         @Query("APPID") apiKey: String,
-    ): WeatherResponse
+    ): WeatherResponse?
 }

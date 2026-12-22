@@ -1,4 +1,4 @@
-package com.tacocat.catwithumbrella.ui
+package com.tacocat.catwithumbrella.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -6,9 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.tacocat.catwithumbrella.R
-import com.tacocat.catwithumbrella.WeatherCondition
+import com.tacocat.catwithumbrella.domain.model.WeatherCondition
+import com.tacocat.catwithumbrella.ui.theme.CatTheme
 
 @Composable
 fun WeatherConditionIcon(condition: WeatherCondition, modifier: Modifier = Modifier) {
@@ -25,4 +29,14 @@ fun WeatherConditionIcon(condition: WeatherCondition, modifier: Modifier = Modif
         contentDescription = stringResource(description),
         modifier = modifier.size(24.dp),
     )
+}
+
+class WeatherConditionProvider : PreviewParameterProvider<WeatherCondition> {
+    override val values = WeatherCondition.entries.asSequence()
+}
+
+@PreviewLightDark
+@Composable
+private fun WeatherConditionIconPreview(@PreviewParameter(WeatherConditionProvider::class) condition: WeatherCondition) {
+    CatTheme { WeatherConditionIcon(condition) }
 }

@@ -1,9 +1,9 @@
-package com.tacocat.catwithumbrella.networking
+package com.tacocat.catwithumbrella.data.network
 
 import com.google.gson.annotations.SerializedName
 
 data class WeatherResponse(
-    @SerializedName("list") val list: List<WeatherInfo>? = null,
+    @SerializedName("list") val list: List<WeatherInfo?>? = null,
     @SerializedName("city") val city: ForecastCity? = null,
 )
 
@@ -12,18 +12,11 @@ data class ForecastCity(
 )
 
 data class WeatherInfo(
-    @SerializedName("dt") val dt: Long = 0,
+    @SerializedName("dt") val dt: Long? = null,
     @SerializedName("weather") val weather: List<Weather>? = null,
     @SerializedName("dt_txt") val dtTxt: String? = null,
     @SerializedName("wind") val wind: Wind? = null,
-) {
-    val isRain: Boolean
-        get() = weather?.firstOrNull()?.main?.let {
-            it.equals("Rain", ignoreCase = true) ||
-                it.equals("Drizzle", ignoreCase = true) ||
-                it.equals("Thunderstorm", ignoreCase = true)
-        } == true
-}
+)
 
 data class Weather(
     @SerializedName("id") val id: Int? = null,
